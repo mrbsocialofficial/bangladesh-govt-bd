@@ -140,12 +140,21 @@ class JitunBDHandler(BaseHTTPRequestHandler):
 
     def authenticated(self):
         session_id = self.session_id()
-        expires = sessions.get(session_id)
+        session = sessions.get(session_id)
+        expires = session["expires"] if session else None
         if expires and expires > utcnow():
             return True
         if session_id:
             sessions.pop(session_id, None)
         return False
+
+    def csrf_valid(self):
+        session_id = self.session_id()
+        session = sessions.get(session_id)
+        if not session:
+            return False
+        supplied = self.headers.get("X-CSRF-Token", "")
+        return hmac.compare_digest(supplied, session["csrf"])
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -351,7 +360,11 @@ class JitunBDHandler(BaseHTTPRequestHandler):
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "ভুল লগইন"})
                 return
             session_id = secrets.token_urlsafe(32)
-            sessions[session_id] = utcnow() + timedelta(hours=8)
+            csrf_token = secrets.token_urlsafe(32)
+            sessions[session_id] = {
+                "expires": utcnow() + timedelta(hours=8),
+                "csrf": csrf_token,
+            }
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -361,10 +374,13 @@ class JitunBDHandler(BaseHTTPRequestHandler):
                 f"Max-Age=28800{'; Secure' if SECURE_COOKIES else ''}",
             )
             self.end_headers()
-            self.wfile.write(json_bytes({"authenticated": True}))
+            self.wfile.write(json_bytes({"authenticated": True, "csrf": csrf_token}))
             return
 
         if path == "/api/admin/logout":
+            if not self.authenticated() or not self.csrf_valid():
+                self.send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid session"})
+                return
             session_id = self.session_id()
             sessions.pop(session_id, None)
             self.send_response(HTTPStatus.OK)
@@ -376,6 +392,9 @@ class JitunBDHandler(BaseHTTPRequestHandler):
         if path == "/api/admin/draw":
             if not self.authenticated():
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "লগইন প্রয়োজন"})
+                return
+            if not self.csrf_valid():
+                self.send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid session"})
                 return
             campaign = str(body.get("campaign", "")).strip()[:120]
             try:

@@ -67,6 +67,22 @@ class JitunBDServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["authenticated"])
         self.assertIsNotNone(cookie)
+        self.assertIn("csrf", body)
+
+    def test_admin_logout_requires_csrf(self):
+        _, _, cookie = self.request(
+            "POST",
+            "/api/admin/login",
+            {"username": "admin", "password": "Test-Admin-Password-2026!"},
+        )
+        cookie_header = cookie.split(";", 1)[0] if cookie else None
+        status, _, _ = self.request(
+            "POST",
+            "/api/admin/logout",
+            {},
+            cookies=cookie_header,
+        )
+        self.assertEqual(status, 403)
 
     def test_invalid_phone_rejected(self):
         status, body, _ = self.request(

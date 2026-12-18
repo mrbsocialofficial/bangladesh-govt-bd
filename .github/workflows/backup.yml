@@ -1,0 +1,31 @@
+name: Verify database backup tooling
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create and verify backup
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          with sqlite3.connect("/tmp/jitunbd-source.sqlite3") as db:
+              db.execute("CREATE TABLE test (id INTEGER)")
+              db.execute("INSERT INTO test VALUES (1)")
+          PY
+          python3 backup.py backup /tmp/jitunbd-source.sqlite3 -o /tmp/jitunbd-backup.sqlite3
+          python3 - <<'PY'
+          import sqlite3
+          with sqlite3.connect("/tmp/jitunbd-backup.sqlite3") as db:
+              assert db.execute("SELECT id FROM test").fetchone()[0] == 1
+          print("Backup verified")
+          PY

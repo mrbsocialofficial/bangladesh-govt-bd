@@ -69,6 +69,16 @@ API key ও password source code বা GitHub repository-তে রাখবে
 3. Render Dashboard-এ `ADMIN_PASSWORD` এবং `SMS_WEBHOOK_URL` সেট করুন।
 4. Persistent disk active হবে এবং SQLite data `/data/jitunbd.sqlite3`-এ থাকবে।
 
+### Backup ও monitoring
+
+```bash
+python3 backup.py backup /data/jitunbd.sqlite3
+python3 backup.py restore /data/jitunbd.sqlite3 jitunbd-YYYYMMDD-HHMMSS.sqlite3
+curl -f https://your-domain/api/health
+```
+
+Production backup scheduling এবং off-site encryption Render disk snapshot বা external object storage দিয়ে করতে হবে।
+
 ## মূল ফাইল
 
 - `index.html` - পেজের HTML এবং কনটেন্ট

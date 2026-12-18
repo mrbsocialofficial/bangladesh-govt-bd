@@ -1,10 +1,16 @@
 const loginCard = document.querySelector("#loginCard");
 const dashboard = document.querySelector("#dashboard");
+let csrfToken = "";
 
 async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (csrfToken && ["POST", "PUT", "PATCH", "DELETE"].includes((options.method || "GET").toUpperCase())) {
+    headers.set("X-CSRF-Token", csrfToken);
+  }
   const response = await fetch(path, {
     credentials: "same-origin",
     ...options,
+    headers,
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "Request failed");
@@ -46,7 +52,7 @@ document.querySelector("#loginForm").addEventListener("submit", async (event) =>
   event.preventDefault();
   const form = new FormData(event.currentTarget);
   try {
-    await api("/api/admin/login", {
+    const login = await api("/api/admin/login", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({
@@ -54,6 +60,7 @@ document.querySelector("#loginForm").addEventListener("submit", async (event) =>
         password: form.get("password"),
       }),
     });
+    csrfToken = login.csrf || "";
     await checkAuth();
   } catch (error) {
     alert(error.message);
@@ -62,6 +69,7 @@ document.querySelector("#loginForm").addEventListener("submit", async (event) =>
 
 document.querySelector("#logoutButton").addEventListener("click", async () => {
   await api("/api/admin/logout", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"});
+  csrfToken = "";
   await checkAuth();
 });
 
