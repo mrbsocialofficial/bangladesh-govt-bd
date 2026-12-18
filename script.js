@@ -3,6 +3,47 @@ const modalTitle = document.querySelector("#modalTitle");
 const entryForm = document.querySelector("#entryForm");
 const toast = document.querySelector("#toast");
 let selectedCampaign = "";
+let backendAvailable = false;
+let otpVerified = false;
+
+async function detectBackend() {
+  try {
+    const response = await fetch("/api/admin/me", {cache: "no-store"});
+    backendAvailable = response.status === 401 || response.ok;
+  } catch {
+    backendAvailable = false;
+  }
+  document.querySelector("#otpRequest").style.display = backendAvailable ? "block" : "none";
+  document.querySelector("#otpField").style.display = backendAvailable ? "block" : "none";
+  if (backendAvailable) entryForm.elements.otp.required = true;
+}
+
+detectBackend();
+
+document.querySelector("#otpRequest").addEventListener("click", async () => {
+  const phone = entryForm.elements.phone.value.trim();
+  if (!/^01[3-9][0-9]{8}$/.test(phone)) {
+    toast.textContent = "প্রথমে সঠিক মোবাইল নম্বর দিন";
+    toast.classList.add("show");
+    window.setTimeout(() => toast.classList.remove("show"), 3000);
+    return;
+  }
+  try {
+    const response = await fetch("/api/otp/request", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({phone}),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "OTP পাঠানো যায়নি");
+    toast.textContent = "OTP আপনার নম্বরে পাঠানো হয়েছে";
+    toast.classList.add("show");
+    window.setTimeout(() => toast.classList.remove("show"), 3500);
+  } catch (error) {
+    toast.textContent = error.message;
+    toast.classList.add("show");
+  }
+});
 
 document.querySelectorAll(".join-button").forEach((button) => {
   button.addEventListener("click", () => {
@@ -27,7 +68,7 @@ function closeModal() {
   modal.setAttribute("aria-hidden", "true");
 }
 
-entryForm.addEventListener("submit", (event) => {
+entryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const name = entryForm.elements.name.value.trim();
   const phone = entryForm.elements.phone.value;
@@ -37,6 +78,44 @@ entryForm.addEventListener("submit", (event) => {
     window.setTimeout(() => toast.classList.remove("show"), 3500);
     return;
   }
+
+  if (backendAvailable) {
+    const otp = entryForm.elements.otp.value.trim();
+    if (!/^[0-9]{6}$/.test(otp)) {
+      toast.textContent = "৬ সংখ্যার OTP লিখুন";
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 3500);
+      return;
+    }
+    try {
+      const verifyResponse = await fetch("/api/otp/verify", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({phone, code: otp}),
+      });
+      const verifyBody = await verifyResponse.json();
+      if (!verifyResponse.ok) throw new Error(verifyBody.error || "OTP ভুল");
+
+      const entryResponse = await fetch("/api/entries", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          campaign: selectedCampaign,
+          name,
+          phone,
+          otp_verified: true,
+        }),
+      });
+      const entryBody = await entryResponse.json();
+      if (!entryResponse.ok) throw new Error(entryBody.error || "আবেদন গ্রহণ হয়নি");
+    } catch (error) {
+      toast.textContent = error.message;
+      toast.classList.add("show");
+      window.setTimeout(() => toast.classList.remove("show"), 3500);
+      return;
+    }
+  }
+
   let submissions = [];
   try {
     submissions = JSON.parse(localStorage.getItem("jitunbdEntries") || "[]");

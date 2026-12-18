@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin - JitunBD</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .admin-shell{max-width:1050px;margin:40px auto;padding:24px}
+    .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .admin-card{border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff}
+    .admin-card input,.admin-card select{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;margin:8px 0}
+    .admin-card button{border:0;border-radius:8px;background:var(--green);color:#fff;padding:11px 14px;font-weight:700;cursor:pointer}
+    .entry-table{width:100%;border-collapse:collapse;margin-top:16px}
+    .entry-table th,.entry-table td{text-align:left;border-bottom:1px solid var(--line);padding:10px;font-size:14px}
+    .hidden{display:none!important}
+    @media(max-width:700px){.admin-grid{grid-template-columns:1fr}.entry-table{display:block;overflow-x:auto}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 42 13v10c0 12-7.5 18.5-18 21C13.5 41.5 6 35 6 23V13z" fill="currentColor"/></svg></span><span><strong>Jitun</strong><em>BD</em></span></a>
+  </header>
+  <main class="admin-shell">
+    <h1>Admin Panel</h1>
+    <section class="admin-card" id="loginCard">
+      <h2>লগইন</h2>
+      <form id="loginForm">
+        <input name="username" autocomplete="username" placeholder="Username" required>
+        <input name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <button type="submit">লগইন</button>
+      </form>
+    </section>
+    <section id="dashboard" class="hidden">
+      <div class="admin-grid">
+        <div class="admin-card">
+          <h2>ড্র নির্বাচন</h2>
+          <input id="campaignName" placeholder="ক্যাম্পেইনের নাম">
+          <input id="winnerCount" type="number" min="1" max="100" value="1">
+          <button id="drawButton" type="button">বিজয়ী নির্বাচন</button>
+        </div>
+        <div class="admin-card">
+          <h2>সেশন</h2>
+          <button id="logoutButton" type="button">লগআউট</button>
+        </div>
+      </div>
+      <div class="admin-card" style="margin-top:18px">
+        <h2>অংশগ্রহণ তালিকা</h2>
+        <table class="entry-table">
+          <thead><tr><th>ID</th><th>ক্যাম্পেইন</th><th>নাম</th><th>মোবাইল</th><th>সময়</th></tr></thead>
+          <tbody id="entryRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>

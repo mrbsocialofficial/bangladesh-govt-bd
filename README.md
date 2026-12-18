@@ -23,6 +23,20 @@ Deployment শেষ হলে লাইভ URL সাধারণত:
 https://mrbsocialofficial.github.io/bangladesh-govt-bd/
 ```
 
+## Backend ও Admin Panel
+
+Production-style local server চালাতে:
+
+```bash
+export ADMIN_USERNAME="admin"
+export ADMIN_PASSWORD="একটি-শক্তিশালী-পাসওয়ার্ড"
+python3 server.py
+```
+
+তারপর `http://localhost:4173` এবং `http://localhost:4173/admin.html` খুলুন।
+
+Backend SQLite ব্যবহার করে অংশগ্রহণ সংরক্ষণ এবং লগইন করা admin-এর জন্য entries ও draw endpoint দেয়।
+
 ## মূল ফাইল
 
 - `index.html` - পেজের HTML এবং কনটেন্ট

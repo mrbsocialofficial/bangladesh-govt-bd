@@ -173,6 +173,10 @@
         <label>মোবাইল নম্বর
           <input type="tel" name="phone" placeholder="01XXXXXXXXX" required pattern="01[3-9][0-9]{8}">
         </label>
+        <button type="button" id="otpRequest" style="display:none">OTP পাঠান</button>
+        <label id="otpField" style="display:none">৬ সংখ্যার OTP
+          <input type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" placeholder="123456">
+        </label>
         <label class="consent"><input type="checkbox" required> <span>আমি শর্তাবলী পড়েছি এবং সম্মতি জানাচ্ছি</span></label>
         <button type="submit">অংশগ্রহণ নিশ্চিত করুন</button>
       </form>
