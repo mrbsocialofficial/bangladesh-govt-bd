@@ -51,6 +51,17 @@ docker run --rm -p 4173:4173 \
 
 Production host (হোস্টিং, HTTPS এবং persistent disk) ব্যবহারের সময় `.env.example` অনুযায়ী environment variable সেট করুন। SMS পাঠানোর জন্য `SMS_WEBHOOK_URL`-এ JSON গ্রহণযোগ্য SMS service endpoint দিন; webhook payload `{ "phone": "...", "code": "..." }`।
 
+BulksmsBD ব্যবহার করতে environment variables:
+
+```text
+SMS_PROVIDER=bulksmsbd
+SMS_API_URL=<provider-এর API URL>
+SMS_API_KEY=<provider API key>
+SMS_SENDER_ID=<approved sender ID>
+```
+
+API key ও password source code বা GitHub repository-তে রাখবেন না।
+
 ### Render deployment
 
 1. GitHub repository Render-এ connect করুন।

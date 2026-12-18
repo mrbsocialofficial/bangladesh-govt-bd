@@ -8,6 +8,7 @@ import os
 import secrets
 import sqlite3
 import urllib.request
+import urllib.parse
 import re
 import threading
 import time
@@ -26,6 +27,10 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 SESSION_SECRET = os.getenv("SESSION_SECRET", secrets.token_hex(32))
 SMS_WEBHOOK_URL = os.getenv("SMS_WEBHOOK_URL", "")
+SMS_PROVIDER = os.getenv("SMS_PROVIDER", "").strip().lower()
+SMS_API_URL = os.getenv("SMS_API_URL", "")
+SMS_API_KEY = os.getenv("SMS_API_KEY", "")
+SMS_SENDER_ID = os.getenv("SMS_SENDER_ID", "")
 SECURE_COOKIES = os.getenv("SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
 sessions = {}
 verified_phones = {}
@@ -215,6 +220,32 @@ class JitunBDHandler(BaseHTTPRequestHandler):
                     urllib.request.urlopen(request, timeout=8).read()
                 except Exception as error:
                     print(f"SMS webhook failed: {error}")
+                    self.send_json(HTTPStatus.BAD_GATEWAY, {"error": "SMS পাঠানো যায়নি"})
+                    return
+            elif SMS_PROVIDER == "bulksmsbd":
+                if not SMS_API_KEY or not SMS_API_URL:
+                    self.send_json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "SMS provider configuration বাকি"})
+                    return
+                try:
+                    params = urllib.parse.urlencode({
+                        "api_key": SMS_API_KEY,
+                        "senderid": SMS_SENDER_ID,
+                        "number": phone,
+                        "message": f"JitunBD OTP: {code}",
+                    }).encode("utf-8")
+                    request = urllib.request.Request(
+                        SMS_API_URL,
+                        data=params,
+                        headers={"Content-Type": "application/x-www-form-urlencoded"},
+                        method="POST",
+                    )
+                    response = urllib.request.urlopen(request, timeout=10)
+                    response_body = response.read().decode("utf-8", "replace")
+                    if response.status < 200 or response.status >= 300:
+                        raise RuntimeError(f"SMS provider status {response.status}")
+                    print(f"[SMS] BulksmsBD submitted for {phone}: {response_body[:200]}")
+                except Exception as error:
+                    print(f"SMS provider failed: {error}")
                     self.send_json(HTTPStatus.BAD_GATEWAY, {"error": "SMS পাঠানো যায়নি"})
                     return
             else:

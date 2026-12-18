@@ -26,3 +26,11 @@ services:
         value: true
       - key: SMS_WEBHOOK_URL
         sync: false
+      - key: SMS_PROVIDER
+        sync: false
+      - key: SMS_API_URL
+        sync: false
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_SENDER_ID
+        sync: false
