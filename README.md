@@ -51,6 +51,13 @@ docker run --rm -p 4173:4173 \
 
 Production host (হোস্টিং, HTTPS এবং persistent disk) ব্যবহারের সময় `.env.example` অনুযায়ী environment variable সেট করুন। SMS পাঠানোর জন্য `SMS_WEBHOOK_URL`-এ JSON গ্রহণযোগ্য SMS service endpoint দিন; webhook payload `{ "phone": "...", "code": "..." }`।
 
+### Render deployment
+
+1. GitHub repository Render-এ connect করুন।
+2. **Blueprint** নির্বাচন করে `render.yaml` detect করুন।
+3. Render Dashboard-এ `ADMIN_PASSWORD` এবং `SMS_WEBHOOK_URL` সেট করুন।
+4. Persistent disk active হবে এবং SQLite data `/data/jitunbd.sqlite3`-এ থাকবে।
+
 ## মূল ফাইল
 
 - `index.html` - পেজের HTML এবং কনটেন্ট

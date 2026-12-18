@@ -9,6 +9,8 @@ import secrets
 import sqlite3
 import urllib.request
 import re
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -27,6 +29,8 @@ SMS_WEBHOOK_URL = os.getenv("SMS_WEBHOOK_URL", "")
 SECURE_COOKIES = os.getenv("SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
 sessions = {}
 verified_phones = {}
+otp_request_times = {}
+otp_request_lock = threading.Lock()
 
 
 def utcnow():
@@ -40,6 +44,7 @@ def db():
 
 
 def init_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with db() as connection:
         connection.executescript("""
             CREATE TABLE IF NOT EXISTS entries (
@@ -77,6 +82,9 @@ class JitunBDHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.end_headers()
         self.wfile.write(body)
 
@@ -95,6 +103,9 @@ class JitunBDHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.end_headers()
         self.wfile.write(body)
 
@@ -168,6 +179,17 @@ class JitunBDHandler(BaseHTTPRequestHandler):
             if not re.fullmatch(r"01[3-9][0-9]{8}", phone):
                 self.send_json(HTTPStatus.BAD_REQUEST, {"error": "সঠিক মোবাইল নম্বর দিন"})
                 return
+            with otp_request_lock:
+                now = time.monotonic()
+                timestamps = [
+                    timestamp for timestamp in otp_request_times.get(phone, [])
+                    if now - timestamp < 60
+                ]
+                if len(timestamps) >= 3:
+                    self.send_json(HTTPStatus.TOO_MANY_REQUESTS, {"error": "আবার চেষ্টা করার আগে অপেক্ষা করুন"})
+                    return
+                timestamps.append(now)
+                otp_request_times[phone] = timestamps
             code = f"{secrets.randbelow(900000) + 100000}"
             code_hash = hashlib.sha256(code.encode()).hexdigest()
             expires_at = (utcnow() + timedelta(minutes=5)).isoformat()
