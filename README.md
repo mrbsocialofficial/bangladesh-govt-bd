@@ -37,6 +37,20 @@ python3 server.py
 
 Backend SQLite ব্যবহার করে অংশগ্রহণ সংরক্ষণ এবং লগইন করা admin-এর জন্য entries ও draw endpoint দেয়।
 
+Docker দিয়ে চালাতে:
+
+```bash
+docker build -t jitunbd .
+docker run --rm -p 4173:4173 \
+  -e ADMIN_USERNAME=admin \
+  -e ADMIN_PASSWORD='একটি-শক্তিশালী-পাসওয়ার্ড' \
+  -e SECURE_COOKIES=false \
+  -v jitunbd-data:/data \
+  jitunbd
+```
+
+Production host (হোস্টিং, HTTPS এবং persistent disk) ব্যবহারের সময় `.env.example` অনুযায়ী environment variable সেট করুন। SMS পাঠানোর জন্য `SMS_WEBHOOK_URL`-এ JSON গ্রহণযোগ্য SMS service endpoint দিন; webhook payload `{ "phone": "...", "code": "..." }`।
+
 ## মূল ফাইল
 
 - `index.html` - পেজের HTML এবং কনটেন্ট

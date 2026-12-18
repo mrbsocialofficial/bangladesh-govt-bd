@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
-HOST = os.getenv("HOST", "127.0.0.1")
+HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "4173"))
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "jitunbd.sqlite3"))
@@ -24,6 +24,7 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 SESSION_SECRET = os.getenv("SESSION_SECRET", secrets.token_hex(32))
 SMS_WEBHOOK_URL = os.getenv("SMS_WEBHOOK_URL", "")
+SECURE_COOKIES = os.getenv("SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
 sessions = {}
 verified_phones = {}
 
@@ -124,6 +125,9 @@ class JitunBDHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+        if path == "/api/health":
+            self.send_json(HTTPStatus.OK, {"status": "ok"})
+            return
         if path == "/api/admin/entries":
             if not self.authenticated():
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "লগইন প্রয়োজন"})
@@ -267,7 +271,8 @@ class JitunBDHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.send_header(
                 "Set-Cookie",
-                f"jitunbd_session={session_id}; HttpOnly; Path=/; SameSite=Strict; Max-Age=28800",
+                f"jitunbd_session={session_id}; HttpOnly; Path=/; SameSite=Strict; "
+                f"Max-Age=28800{'; Secure' if SECURE_COOKIES else ''}",
             )
             self.end_headers()
             self.wfile.write(json_bytes({"authenticated": True}))
