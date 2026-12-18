@@ -10,6 +10,19 @@ python3 -m http.server 4173
 
 ব্রাউজারে `http://localhost:4173` খুলুন।
 
+## GitHub Pages
+
+Repository-এর **Settings → Pages** section-এ:
+
+1. **Source** হিসেবে **GitHub Actions** বেছে নিন।
+2. `.github/workflows/pages.yml` workflow টি main branch-এ স্বয়ংক্রিয়ভাবে deploy করবে।
+
+Deployment শেষ হলে লাইভ URL সাধারণত:
+
+```text
+https://mrbsocialofficial.github.io/bangladesh-govt-bd/
+```
+
 ## মূল ফাইল
 
 - `index.html` - পেজের HTML এবং কনটেন্ট
