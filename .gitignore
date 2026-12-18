@@ -69,3 +69,11 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Demo data
+*.sqlite
+*.sqlite3
+
+# Generated Python cache
+__pycache__/
+**/__pycache__/
