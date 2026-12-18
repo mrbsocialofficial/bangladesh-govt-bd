@@ -35,7 +35,10 @@ SECURE_COOKIES = os.getenv("SECURE_COOKIES", "").lower() in {"1", "true", "yes"}
 sessions = {}
 verified_phones = {}
 otp_request_times = {}
+admin_login_times = {}
 otp_request_lock = threading.Lock()
+admin_login_lock = threading.Lock()
+otp_verify_times = {}
 
 
 def utcnow():
@@ -79,6 +82,12 @@ class JitunBDHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format, *args):
         print(f"{self.address_string()} - {format % args}")
+
+    def client_key(self):
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            return forwarded.split(",", 1)[0].strip()
+        return self.client_address[0]
 
     def send_json(self, status, value):
         body = json_bytes(value)
@@ -257,6 +266,18 @@ class JitunBDHandler(BaseHTTPRequestHandler):
         if path == "/api/otp/verify":
             phone = str(body.get("phone", "")).strip()
             code = str(body.get("code", "")).strip()
+            with admin_login_lock:
+                key = f"otp:{phone}:{self.client_key()}"
+                now = time.monotonic()
+                attempts = [
+                    timestamp for timestamp in otp_verify_times.get(key, [])
+                    if now - timestamp < 300
+                ]
+                if len(attempts) >= 10:
+                    self.send_json(HTTPStatus.TOO_MANY_REQUESTS, {"error": "OTP-এর অনেক ভুল চেষ্টা হয়েছে"})
+                    return
+                attempts.append(now)
+                otp_verify_times[key] = attempts
             code_hash = hashlib.sha256(code.encode()).hexdigest()
             with db() as connection:
                 row = connection.execute(
@@ -310,6 +331,18 @@ class JitunBDHandler(BaseHTTPRequestHandler):
             if not ADMIN_PASSWORD:
                 self.send_json(HTTPStatus.FORBIDDEN, {"error": "ADMIN_PASSWORD সেট করুন"})
                 return
+            with admin_login_lock:
+                key = self.client_key()
+                now = time.monotonic()
+                attempts = [
+                    timestamp for timestamp in admin_login_times.get(key, [])
+                    if now - timestamp < 300
+                ]
+                if len(attempts) >= 5:
+                    self.send_json(HTTPStatus.TOO_MANY_REQUESTS, {"error": "অনেকবার চেষ্টা হয়েছে, ৫ মিনিট পরে আবার চেষ্টা করুন"})
+                    return
+                attempts.append(now)
+                admin_login_times[key] = attempts
             if not hmac.compare_digest(username, ADMIN_USERNAME):
                 self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "ভুল লগইন"})
                 return

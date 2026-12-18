@@ -77,6 +77,21 @@ class JitunBDServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("মোবাইল", body["error"])
 
+    def test_admin_login_limit(self):
+        for _ in range(5):
+            status, _, _ = self.request(
+                "POST",
+                "/api/admin/login",
+                {"username": "admin", "password": "wrong"},
+            )
+            self.assertIn(status, (401, 429))
+        status, body, _ = self.request(
+            "POST",
+            "/api/admin/login",
+            {"username": "admin", "password": "wrong"},
+        )
+        self.assertEqual(status, 429)
+
     def test_entry_requires_otp_verification(self):
         status, body, _ = self.request(
             "POST",
